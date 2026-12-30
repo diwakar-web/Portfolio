@@ -345,17 +345,19 @@ img {
 }
 
 .home-preloader__mark {
-  width: 56px;
-  height: 70px;
-  overflow: hidden;
+  width: 160px;
+  height: 80px;
+  aspect-ratio: 2 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
-  mix-blend-mode: lighten;
 }
 
 .home-preloader__mark img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .home-preloader__bar-track {
@@ -429,27 +431,27 @@ img {
 
 .hero__logo {
   position: absolute;
-  top: 28px;
+  top: 26px;
   left: 40px;
   z-index: 4;
-  width: 64px;
-  height: 80px;
+  width: 124px;
+  height: 62px;
+  aspect-ratio: 2 / 1;
   overflow: visible;
   display: block;
   background: transparent;
-  mix-blend-mode: lighten;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero__logo:hover {
-  transform: scale(1.06) rotate(-2deg);
+  transform: scale(1.04);
 }
 
 .hero__logo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: center top;
+  object-position: left center;
 }
 
 .hero__intro {
@@ -3058,9 +3060,9 @@ img {
   }
 
   .hero__logo {
-    width: 79px;
-    height: 98px;
-    top: 42px;
+    width: 148px;
+    height: 74px;
+    top: 34px;
     left: 57px;
   }
 
@@ -3160,9 +3162,9 @@ img {
   }
 
   .hero__logo {
-    width: 52px;
-    height: 64px;
-    top: 28px;
+    width: 104px;
+    height: 52px;
+    top: 20px;
     left: 32px;
   }
 
@@ -3354,9 +3356,9 @@ img {
   }
 
   .hero__logo {
-    width: 40px;
-    height: 50px;
-    top: 20px;
+    width: 88px;
+    height: 44px;
+    top: 14px;
     left: 20px;
   }
 
