@@ -1,128 +1,241 @@
-import { useState, useEffect } from 'react';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import About from './components/About';
-import Projects from './components/Projects';
-import Services from './components/Services';
-import Achievements from './components/Achievements';
-import Contact from './components/Contact';
-import Footer from './components/Footer';
-import ContactModal from './components/ContactModal';
-import { Scene as KageOriginalScene } from './components/KageScene';
-import { mountKageEngine } from './kage/kageEngine';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { AnimatePresence, motion } from 'motion/react';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { ALL_PROJECTS } from './data/portfolioData';
+import Hero from './sections/Hero';
+import Work from './sections/Work';
+import About from './sections/About';
+import Services from './sections/Services';
+import Clients from './sections/Clients';
+import Certifications from './sections/Certifications';
+import Values from './sections/Values';
+import WorkPage from './pages/WorkPage';
+import AboutPage from './pages/AboutPage';
+import ContactPage from './pages/ContactPage';
+import Footer from './components/Footer';
+import MenuDrawer from './components/MenuDrawer';
+import WorkModal from './components/WorkModal';
+import Preloader from './components/Preloader';
 
-function App() {
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+gsap.registerPlugin(ScrollTrigger);
+
+const ALL_WORK_ITEMS = ALL_PROJECTS;
+const KNOWN_ROUTES = ['/', '/work', '/about', '/contact'];
+
+function normalizePath(pathname) {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  return KNOWN_ROUTES.includes(clean) ? clean : '/';
+}
+
+export default function App() {
+  const lenisRef = useRef(null);
+  const [route, setRoute] = useState(() =>
+    typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/'
+  );
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState(null);
   const [contactSubject, setContactSubject] = useState('');
-  const [showOriginalKage, setShowOriginalKage] = useState(() => {
+  const [showPreloader, setShowPreloader] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return new URLSearchParams(window.location.search).get('scene') === 'kage';
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !reduced && normalizePath(window.location.pathname) === '/';
   });
+  const [heroOffset, setHeroOffset] = useState(() =>
+    typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      normalizePath(window.location.pathname) === '/'
+      ? 0.55
+      : 0.08
+  );
 
-  const openContact = (subject = 'Let’s build something people remember.') => {
-    setContactSubject(subject);
-    setIsContactModalOpen(true);
-  };
-
+  // Lenis + GSAP ScrollTrigger sync across route transitions
   useEffect(() => {
-    if (showOriginalKage) {
-      document.body.removeAttribute('data-layout-hero');
-      document.body.removeAttribute('data-layout-story');
-      document.body.removeAttribute('data-layout-gallery');
-      document.body.removeAttribute('data-layout-curriculum');
-      document.body.removeAttribute('data-layout-closing');
-      document.body.removeAttribute('data-layout-footer');
-      return;
-    }
-
-    document.body.setAttribute('data-layout-hero', 'b');
-    document.body.setAttribute('data-layout-story', 'b');
-    document.body.setAttribute('data-layout-gallery', 'b');
-    document.body.setAttribute('data-layout-curriculum', 'b');
-    document.body.setAttribute('data-layout-closing', 'b');
-    document.body.setAttribute('data-layout-footer', 'b');
-
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
-    window.scrollTo(0, 0);
 
-    const engine = mountKageEngine({
-      wordmark: 'DIWAKAR',
-      sectionNames: ['Home', 'About Me', 'Selected Works', 'Craft & Career', 'Create', 'Colophon'],
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      ScrollTrigger.refresh();
+      return undefined;
+    }
+
+    const lenis = new Lenis({
+      duration: 1.1,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      touchMultiplier: 1.4,
     });
+    lenisRef.current = lenis;
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const onTick = (time) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    // Ensure ScrollTrigger positions recalculate once fonts & layout settle
+    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 160);
+    document.fonts?.ready?.then(() => ScrollTrigger.refresh());
 
     return () => {
-      engine.destroy();
+      window.clearTimeout(refreshId);
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+      lenisRef.current = null;
     };
-  }, [showOriginalKage]);
+  }, [route]);
+
+  // Browser back/forward navigation support
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(normalizePath(window.location.pathname));
+      setSelectedProject(null);
+      setIsMenuOpen(false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const scrollToTarget = useCallback((selector) => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { duration: 1.1 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
+
+  const navigateRoute = useCallback(
+    (targetPath, hashSelector = null) => {
+      const next = normalizePath(targetPath);
+      setSelectedProject(null);
+
+      if (next !== route) {
+        setHeroOffset(0.12);
+        window.history.pushState({}, '', next);
+        setRoute(next);
+        window.scrollTo(0, 0);
+        if (hashSelector) {
+          window.setTimeout(() => scrollToTarget(hashSelector), 420);
+        }
+        return;
+      }
+
+      if (hashSelector) {
+        scrollToTarget(hashSelector);
+      } else if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { duration: 0.9 });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [route, scrollToTarget]
+  );
+
+  const openContact = useCallback(
+    (subject = '') => {
+      setContactSubject(subject);
+      navigateRoute('/contact');
+    },
+    [navigateRoute]
+  );
+
+  const pageTransition = {
+    initial: {
+      clipPath: 'inset(50% 50% round 48px)',
+      opacity: 1,
+      rotateX: -14,
+      scale: 1.18,
+      y: '4%',
+    },
+    animate: {
+      clipPath: 'inset(0% 0% round 0px)',
+      opacity: 1,
+      rotateX: 0,
+      scale: 1,
+      y: '0%',
+      transition: {
+        duration: 1.25,
+        ease: [0.87, 0, 0.13, 1],
+      },
+      transitionEnd: {
+        clipPath: 'none',
+        transform: 'none',
+      },
+    },
+    exit: {
+      opacity: 0.2,
+      rotateX: 18,
+      scale: 0.8,
+      y: '-12%',
+      transition: {
+        duration: 1.25,
+        ease: [0.87, 0, 0.13, 1],
+      },
+    },
+  };
 
   return (
-    <>
-      {showOriginalKage ? (
-        <div className="kage-original-overlay">
-          <KageOriginalScene />
-          <button
-            type="button"
-            className="kage-original-back"
-            onClick={() => setShowOriginalKage(false)}
-          >
-            ← Back to Portfolio
-          </button>
-        </div>
-      ) : (
-        <>
-          <canvas id="gl" aria-hidden="true"></canvas>
-          <div id="vignette"></div>
-          <div id="grain"></div>
-          <div className="cur-dot" id="cursor"></div>
+    <div className="lanyard-app">
+      {showPreloader && <Preloader onDone={() => setShowPreloader(false)} />}
 
-          <div id="pre">
-            <div className="pre-in">
-              <div className="pre-mark">
-                <svg viewBox="0 0 44 44" fill="none">
-                  <circle cx="22" cy="25" r="9.5" fill="#e0231c" fillOpacity=".88" />
-                  <path d="M6 12h32M9.5 17h25M22 8v28" stroke="#dfe7e0" strokeWidth="1.2" />
-                </svg>
-              </div>
-              <div className="pre-jp jp">影の道 · DIWAKAR</div>
-              <div className="pre-bar"><i id="pre-fill"></i></div>
-              <div className="pre-meta">
-                <span>Raising the sanctuary</span>
-                <b><span id="pre-pct">0</span>%</b>
-              </div>
-            </div>
-          </div>
+      <MenuDrawer
+        isOpen={isMenuOpen}
+        onToggle={() => setIsMenuOpen((prev) => !prev)}
+        onClose={() => setIsMenuOpen(false)}
+        onNavigateRoute={(r) => navigateRoute(r)}
+      />
 
-          <Navbar onOpenContact={openContact} />
+      <div className="route-stage">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {route === '/contact' ? (
+            <motion.main key="/contact" className="route-shell" {...pageTransition}>
+              <ContactPage onNavigateRoute={(r) => navigateRoute(r)} initialProject={contactSubject} />
+              <Footer onNavigateRoute={navigateRoute} />
+            </motion.main>
+          ) : route === '/work' ? (
+            <motion.main key="/work" className="route-shell" {...pageTransition}>
+              <WorkPage onNavigateRoute={(r) => navigateRoute(r)} onSelectProject={setSelectedProject} />
+              <Footer onNavigateRoute={navigateRoute} />
+            </motion.main>
+          ) : route === '/about' ? (
+            <motion.main key="/about" className="route-shell" {...pageTransition}>
+              <AboutPage onNavigateRoute={(r) => navigateRoute(r)} />
+              <Footer onNavigateRoute={navigateRoute} />
+            </motion.main>
+          ) : (
+            <motion.main key="/" className="route-shell" {...pageTransition}>
+              <Hero onNavigateHome={() => navigateRoute('/', '#hero')} entryOffset={heroOffset} />
+              <Work onSelectProject={setSelectedProject} />
+              <About onNavigateContact={() => openContact()} />
+              <Services />
+              <Clients onNavigateContact={() => openContact()} />
+              <Certifications />
+              <Values />
+              <Footer onNavigateRoute={navigateRoute} />
+            </motion.main>
+          )}
+        </AnimatePresence>
+      </div>
 
-          <div className="page" id="top">
-            <Hero />
-            <About />
-            <Projects />
-            <Services />
-            <Achievements />
-            <Contact onOpenContact={openContact} />
-            <Footer onOpenOriginalKage={() => setShowOriginalKage(true)} />
-          </div>
+      <WorkModal
+        project={selectedProject}
+        projects={ALL_WORK_ITEMS}
+        onSelectProject={setSelectedProject}
+        onClose={() => setSelectedProject(null)}
+        onInquire={(subject) => openContact(subject)}
+      />
 
-          <div id="fg-sky" aria-hidden="true"></div>
-          <div className="rail" id="rail"></div>
-
-          <ContactModal
-            key={`${contactSubject}-${isContactModalOpen}`}
-            isOpen={isContactModalOpen}
-            onClose={() => setIsContactModalOpen(false)}
-            defaultSubject={contactSubject}
-          />
-        </>
-      )}
       <Analytics />
       <SpeedInsights />
-    </>
+    </div>
   );
 }
-
-export default App;

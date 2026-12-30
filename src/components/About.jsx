@@ -1,159 +1,137 @@
-import { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Download } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Download } from 'lucide-react';
+import { ABOUT_DATA } from '../lanyardData';
+import { ArrowRightIcon, ArrowUpRightIcon, GlobeIcon, PlusBoxIcon } from './Icons';
 
-const AnimatedNumber = ({ end, decimals = 0, duration = 1800 }) => {
-  const [value, setValue] = useState(0);
-  const ref = useRef(null);
-  const hasAnimated = useRef(false);
+gsap.registerPlugin(ScrollTrigger);
+
+export default function About({ onNavigateContact }) {
+  const sectionRef = useRef(null);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !hasAnimated.current) {
-          hasAnimated.current = true;
-          let startTimestamp = null;
-          const step = (timestamp) => {
-            if (!startTimestamp) startTimestamp = timestamp;
-            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-            const easeProgress = 1 - Math.pow(1 - progress, 4);
-            setValue(easeProgress * end);
-            if (progress < 1) {
-              requestAnimationFrame(step);
-            } else {
-              setValue(end);
-            }
-          };
-          requestAnimationFrame(step);
+    const root = sectionRef.current;
+    if (!root) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.about__statement',
+        { y: 50, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.9,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.about__statement',
+            start: 'top 90%',
+            once: true,
+          },
         }
-      },
-      { threshold: 0.35 }
-    );
+      );
 
-    const timer = setTimeout(() => {
-      if (ref.current) observer.observe(ref.current);
-    }, 300);
+      gsap.fromTo(
+        '.about__divider-line',
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          transformOrigin: 'left center',
+          duration: 0.85,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '.about__divider',
+            start: 'top 92%',
+            once: true,
+          },
+        }
+      );
 
-    return () => {
-      clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [end, duration]);
+      gsap.fromTo(
+        '.about__badge-col, .about__paragraph, .about__cta-wrap',
+        { y: 32, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.75,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.about__details',
+            start: 'top 90%',
+            once: true,
+          },
+        }
+      );
+    }, root);
 
-  return <span ref={ref} style={{ display: 'inline', fontSize: 'inherit', color: 'inherit', letterSpacing: 'inherit' }}>{value.toFixed(decimals)}</span>;
-};
+    return () => ctx.revert();
+  }, []);
 
-const About = () => {
   return (
-    <section className="sec" id="gate" data-cam="1">
-      <div className="fg" data-fg="gate" aria-hidden="true">
-        <span className="fg-el fg-wall" data-fg-in="left">
-          <img
-            src="/landing-pages/secret-pathways-assets/foreground/png/temple-wall.webp"
-            alt=""
-            width="1536"
-            height="884"
-            loading="lazy"
-            decoding="async"
-          />
-        </span>
-        <span className="fg-el fg-pine" data-fg-in="right">
-          <img
-            src="/landing-pages/secret-pathways-assets/foreground/png/pine-tree.webp"
-            alt=""
-            width="1024"
-            height="1438"
-            loading="lazy"
-            decoding="async"
-          />
-        </span>
-        <span className="fg-el fg-grass" data-fg-in="up">
-          <img
-            src="/landing-pages/secret-pathways-assets/foreground/png/tall-grass.webp"
-            alt=""
-            width="1717"
-            height="916"
-            loading="lazy"
-            decoding="async"
-          />
-        </span>
-      </div>
+    <section className="about" id="about" ref={sectionRef}>
+      <div className="about__content">
+        <div className="about__intro">
+          <p className="eyebrow">{ABOUT_DATA.eyebrow}</p>
+          <h2 className="about__statement">{ABOUT_DATA.statement}</h2>
+        </div>
 
-      <div className="sec-head" data-rv="fade">
-        <span className="k"><b>01</b> , About Me</span>
-        <span className="rule"></span>
-        <span className="k jp">案内</span>
-      </div>
+        <div className="about__divider" aria-hidden="true">
+          <div className="about__divider-line" />
+          <PlusBoxIcon className="about__divider-plus" />
+          <div className="about__divider-line" />
+        </div>
 
-      <div className="gate-grid">
-        <h2 className="display h-sec" data-rv="up">
-          I design and develop with intention.
-        </h2>
-
-        <div className="gate-copy">
-          <p className="lead" data-rv="up">
-            Hi, I’m Diwakar Nagar, a creative developer focused on building modern, smooth, and visually engaging digital experiences.
-          </p>
-          <p className="body" data-rv="up">
-            I enjoy crafting clean interfaces, meaningful interactions, and immersive web experiences that blend aesthetics with functionality. I’m passionate about creating designs that not only look visually appealing but also feel intuitive and seamless to use , turning ideas into interactive realities through creativity, clean code, and a strong eye for modern design.
-          </p>
-
-          <div className="kage-about-media" data-rv="up">
-            <div className="kage-portrait-frame">
-              <img src="/abcd.webp" alt="Diwakar Nagar" />
+        <div className="about__details">
+          <div className="about__badge-col">
+            <div className="about__est-badge">
+              <div className="about__est-mark">
+                <GlobeIcon />
+                <span className="about__est-year">{ABOUT_DATA.year}</span>
+              </div>
+              <div className="about__est-text">{ABOUT_DATA.yearsCopy}</div>
             </div>
-            <div className="kage-portrait-meta">
-              <b>Diwakar Nagar</b>
-              <span>Full-Stack Engineer · UI/UX Designer · Independent Producer</span>
-              <span>Jammu / New Delhi · Engineer, Blogger, Open Source Contributor</span>
-            </div>
-          </div>
 
-          <div className="kage-resume-wrap" data-rv="fade">
             <a
               href="/Diwakar-Resume.pdf"
               download="Diwakar-Resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className="about-btn"
-              data-cursor
+              className="about__est-badge about__resume-badge"
+              aria-label="Download Diwakar Nagar Resume PDF"
             >
-              <span className="about-btn-content">
-                <Download size={14} /> Download Resume <ArrowRight size={15} className="arrow-anim" />
-              </span>
-            </a>
-
-            <a className="arrowlink" href="#pathways" style={{ marginTop: 0 }} data-cursor>
-              <span>Selected works</span>
-              <span className="ar">
-                <svg viewBox="0 0 14 14" fill="none">
-                  <path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" strokeWidth="1.3" />
-                </svg>
-              </span>
+              <div className="about__est-mark">
+                <Download size={24} strokeWidth={1.6} />
+                <span className="about__est-year">RESUME</span>
+              </div>
+              <div className="about__est-text about__resume-text">
+                <span>{'DOWNLOAD RESUME\nCURRICULUM VITAE'}</span>
+                <ArrowUpRightIcon className="about__resume-arrow" />
+              </div>
             </a>
           </div>
-        </div>
-      </div>
 
-      <div className="gate-stats" data-rv="up">
-        <div>
-          <b><AnimatedNumber end={10} />+</b>
-          <span>Projects Completed</span>
-        </div>
-        <div>
-          <b><AnimatedNumber end={2.5} decimals={1} />+</b>
-          <span>Years Experience</span>
-        </div>
-        <div>
-          <b><AnimatedNumber end={20} />+</b>
-          <span>Repositories</span>
-        </div>
-        <div>
-          <b><AnimatedNumber end={500} />+</b>
-          <span>LinkedIn Connections</span>
+          <div className="about__story">
+            {ABOUT_DATA.paragraphs.map((text, idx) => (
+              <p key={idx} className="about__paragraph">
+                {text}
+              </p>
+            ))}
+
+            <div className="about__cta-wrap">
+              <button
+                type="button"
+                className="about__cta"
+                onClick={() => onNavigateContact()}
+              >
+                <span className="about__cta-label">{ABOUT_DATA.ctaLabel}</span>
+                <ArrowRightIcon className="about__cta-icon" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
-};
-
-export default About;
+}
