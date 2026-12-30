@@ -2505,19 +2505,11 @@ img {
 }
 
 .about-film-card[data-frame='06'] {
-  width: 300px;
+  width: 290px;
 }
 
 .about-film-card[data-frame='06'] .about-film-card__photo {
-  aspect-ratio: 1 / 1;
-}
-
-.about-film-card[data-frame='07'] {
-  width: 274px;
-}
-
-.about-film-card[data-frame='07'] .about-film-card__photo {
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
 }
 
 .about-film-card__photo {
